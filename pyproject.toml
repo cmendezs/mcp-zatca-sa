@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-zatca-sa"
+version = "0.1.0"
+description = "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): offline MCP server, early scaffold"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Christophe Mendez" }]
+keywords = ["mcp", "e-invoicing", "saudi-arabia", "zatca", "fatoora", "einvoicing"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "mcp-einvoicing-core[xslt2,qr]>=1.41.0,<2.0.0",
+]
+
+[project.scripts]
+mcp-zatca-sa = "mcp_zatca_sa.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_zatca_sa"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["specs/", "docs/node_modules/", "docs/dist/"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+    "lxml-stubs>=0.5.0",
+    "pre-commit>=4.5.1",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]

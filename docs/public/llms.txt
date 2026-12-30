@@ -1,0 +1,17 @@
+# mcp-zatca-sa
+
+> Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): offline MCP server, early scaffold
+
+## Docs
+
+- [Overview](https://cmendezs.github.io/mcp-zatca-sa/): the full README — what this server does, installation, configuration, available tools
+- [Tools](https://cmendezs.github.io/mcp-zatca-sa/tools/): full MCP tool reference
+- [Changelog](https://cmendezs.github.io/mcp-zatca-sa/changelog/): version history
+- [Contributing](https://cmendezs.github.io/mcp-zatca-sa/contributing/): dev setup and PR checklist
+- [Security](https://cmendezs.github.io/mcp-zatca-sa/security/): vulnerability disclosure policy
+
+## Links
+
+- [PyPI](https://pypi.org/project/mcp-zatca-sa/)
+- [MCP registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.cmendezs/mcp-zatca-sa)
+- [GitHub](https://github.com/cmendezs/mcp-zatca-sa)

@@ -1,0 +1,33 @@
+name: Spec update
+description: Flag that a ZATCA or legal document changed, or offer one listed in specs/README.md.
+title: "[spec-update] "
+labels: ["spec-update"]
+body:
+  - type: input
+    id: document-name
+    attributes:
+      label: Document name
+      placeholder: XML Implementation Standard v1.2
+    validations:
+      required: true
+  - type: input
+    id: source-url
+    attributes:
+      label: Official source URL
+      description: A ZATCA URL, not a third-party summary.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or gazette number
+  - type: input
+    id: retrieval-date
+    attributes:
+      label: Date you retrieved this document (YYYY-MM-DD)
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What does this change or unblock?
