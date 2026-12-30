@@ -4,9 +4,19 @@ from typing import Any
 
 from mcp_einvoicing_core import EInvoicingMCPServer
 
-from mcp_zatca_sa.tools import scope
+from mcp_zatca_sa.tools import integrity, invoice, scope
 
-TOOLS = (scope.sa__get_scope,)
+TOOLS = (
+    invoice.sa__build_invoice,
+    invoice.sa__validate_invoice,
+    invoice.sa__parse_invoice,
+    integrity.sa__compute_invoice_hash,
+    integrity.sa__verify_invoice_chain,
+    integrity.sa__generate_qr,
+    integrity.sa__decode_qr,
+    integrity.sa__stamp_invoice,
+    scope.sa__get_scope,
+)
 
 
 def _register_sa_tools(mcp: Any) -> None:
@@ -17,9 +27,9 @@ def _register_sa_tools(mcp: Any) -> None:
 mcp = EInvoicingMCPServer(
     "mcp-zatca-sa",
     instructions=(
-        "Saudi Arabia (ZATCA FATOORA) e-invoicing. This is an early scaffold: it cannot "
-        "build, validate, sign or submit invoices yet. Call sa__get_scope before relying "
-        "on it."
+        "Saudi Arabia (ZATCA FATOORA) e-invoicing: build, validate, hash, stamp and QR "
+        "encode invoices offline. It does not submit anything to ZATCA. VAT rates are "
+        "caller input. Call sa__get_scope before relying on a result."
     ),
 )
 mcp.register_plugin(_register_sa_tools, "sa")

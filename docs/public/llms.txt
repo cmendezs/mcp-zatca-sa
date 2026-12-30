@@ -1,6 +1,6 @@
 # mcp-zatca-sa
 
-> Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): offline MCP server, early scaffold
+> Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): build, validate, stamp and QR, offline
 
 ## Docs
 

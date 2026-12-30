@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-30T21:06:40.565734+00:00",
+  "generated_at": "2026-12-30T23:02:42.500806+00:00",
   "pkg_name": "mcp-zatca-sa",
-  "pkg_version": "0.1.0",
-  "core_version": "1.41.0",
+  "pkg_version": "0.0.0-dev",
+  "core_version": "1.42.0",
   "core_version_compatible": true,
   "exit_code": 1,
   "total_blocking": 0,
-  "total_warnings": 143,
+  "total_warnings": 137,
   "checks": [
     {
       "check_id": "CHECK_0",
@@ -47,7 +47,7 @@
       "skipped": false,
       "skip_reason": "",
       "blocking_count": 0,
-      "warning_count": 143,
+      "warning_count": 137,
       "findings": [
         {
           "check_id": "CHECK_1",
@@ -242,6 +242,13 @@
           "check_id": "CHECK_1",
           "tag": "[MISSING]",
           "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.digital_signature.Any",
+          "message": "Core symbol 'Any' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
           "symbol": "mcp_einvoicing_core.digital_signature.BaseDocumentSigner",
           "message": "Core symbol 'BaseDocumentSigner' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
@@ -258,6 +265,13 @@
           "severity": "WARNING",
           "symbol": "mcp_einvoicing_core.digital_signature.CAdESSignerConfig",
           "message": "Core symbol 'CAdESSignerConfig' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.digital_signature.PEMSigningMaterial",
+          "message": "Core symbol 'PEMSigningMaterial' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -310,6 +324,13 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[OK]",
+          "severity": "OK",
+          "symbol": "mcp_einvoicing_core.digital_signature.canonicalize_c14n11",
+          "message": "Imported and used."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[MISSING]",
           "severity": "WARNING",
           "symbol": "mcp_einvoicing_core.digital_signature.dataclass",
@@ -338,10 +359,24 @@
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
+          "symbol": "mcp_einvoicing_core.digital_signature.load_pem_signing_material",
+          "message": "Imported and used."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.digital_signature.safe_fromstring",
-          "message": "Core symbol 'safe_fromstring' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[OK]",
+          "severity": "OK",
+          "symbol": "mcp_einvoicing_core.digital_signature.sign_data",
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
@@ -396,6 +431,13 @@
           "check_id": "CHECK_1",
           "tag": "[MISSING]",
           "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.Annotated",
+          "message": "Core symbol 'Annotated' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
           "symbol": "mcp_einvoicing_core.en16931.BaseModel",
           "message": "Core symbol 'BaseModel' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
@@ -408,10 +450,10 @@
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.EN16931Address",
-          "message": "Core symbol 'EN16931Address' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
@@ -436,10 +478,10 @@
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.EN16931Party",
-          "message": "Core symbol 'EN16931Party' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
@@ -800,10 +842,17 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[OK]",
+          "severity": "OK",
+          "symbol": "mcp_einvoicing_core.peppol.safe_fromstring",
+          "message": "Imported and used."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OUT_OF_SCOPE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.peppol",
-          "message": "Module declared out of scope for mcp-zatca-sa: ZATCA does not use Peppol (12 unused symbol(s) not reported individually)."
+          "message": "Module declared out of scope for mcp-zatca-sa: ZATCA does not use Peppol (11 unused symbol(s) not reported individually)."
         },
         {
           "check_id": "CHECK_1",
@@ -835,10 +884,10 @@
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.qr.generate_qr_png_base64",
-          "message": "Core symbol 'generate_qr_png_base64' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
@@ -898,17 +947,17 @@
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.schematron.ValidationResult",
-          "message": "Core symbol 'ValidationResult' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.schematron.XSDValidator",
-          "message": "Core symbol 'XSDValidator' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
@@ -940,17 +989,17 @@
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.schematron.load_schematron_validator",
-          "message": "Core symbol 'load_schematron_validator' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.schematron.safe_fromstring",
-          "message": "Core symbol 'safe_fromstring' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
@@ -1031,10 +1080,10 @@
         },
         {
           "check_id": "CHECK_1",
-          "tag": "[MISSING]",
-          "severity": "WARNING",
+          "tag": "[OK]",
+          "severity": "OK",
           "symbol": "mcp_einvoicing_core.xml_utils.safe_fromstring",
-          "message": "Core symbol 'safe_fromstring' is neither imported by mcp-zatca-sa nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+          "message": "Imported and used."
         },
         {
           "check_id": "CHECK_1",
@@ -1108,7 +1157,7 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp-einvoicing-core",
-          "message": "Installed: 1.41.0 | Declared range: [xslt2,qr]>=1.41.0,<2.0.0 | Compatible: True"
+          "message": "Installed: 1.42.0 | Declared range: [xslt2,qr]>=1.42.1,<2.0.0 | Compatible: True"
         }
       ]
     },
@@ -1126,7 +1175,7 @@
           "tag": "[NEED]",
           "severity": "OK",
           "symbol": "specs/README.md",
-          "message": "4 pending-spec row(s) remain."
+          "message": "3 pending-spec row(s) remain."
         }
       ]
     },

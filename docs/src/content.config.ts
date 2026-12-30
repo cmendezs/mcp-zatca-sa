@@ -6,6 +6,7 @@ export const collections = {
   docs: defineCollection({
     loader: externalMarkdown([
       { id: "index", path: "../README.md" },
+      { id: "ar", path: "../README.ar.md" },
       { id: "changelog", path: "../CHANGELOG.md" },
       { id: "tools", path: "TOOLS.md" },
       { id: "contributing", path: "../CONTRIBUTING.md" },

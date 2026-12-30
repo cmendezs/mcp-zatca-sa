@@ -51,6 +51,16 @@ _MODULES: list[str] = [
     f"{_MODULE}.server",
     f"{_MODULE}.models.invoice",
     f"{_MODULE}.tools.scope",
+    f"{_MODULE}.tools.invoice",
+    f"{_MODULE}.tools.integrity",
+    f"{_MODULE}.standards.ubl",
+    f"{_MODULE}.utils.hashing",
+    f"{_MODULE}.utils.qr",
+    f"{_MODULE}.utils.stamp",
+    f"{_MODULE}.utils.xml",
+    f"{_MODULE}.validators.ksa",
+    f"{_MODULE}.validators.official",
+    f"{_MODULE}.validators.pipeline",
 ]
 
 _INTENTIONAL_OVERRIDES: dict[str, set[str]] = {

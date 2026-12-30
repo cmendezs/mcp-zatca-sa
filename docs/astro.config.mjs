@@ -8,11 +8,15 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "mcp-zatca-sa",
-      description: "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): offline MCP server, early scaffold",
+      description: "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): build, validate, stamp and QR, offline",
       customCss: ["./src/styles/docs-theme.css"],
       social: [
         { icon: "github", label: "GitHub", href: "https://github.com/cmendezs/mcp-zatca-sa" },
       ],
+      locales: {
+        root: { label: "English", lang: "en" },
+        ar: { label: "العربية", lang: "ar", dir: "rtl" },
+      },
       sidebar: [
         { label: "Overview", link: "/" },
         { label: "Tools", link: "/tools/" },
@@ -24,7 +28,7 @@ export default defineConfig({
       plugins: [
         starlightLlmsTxt({
           projectName: "mcp-zatca-sa",
-          description: "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): offline MCP server, early scaffold",
+          description: "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): build, validate, stamp and QR, offline",
           customSets: [
             {
               label: "Key links",

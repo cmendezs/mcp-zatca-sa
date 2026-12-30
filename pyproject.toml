@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mcp-zatca-sa"
 version = "0.1.0"
-description = "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): offline MCP server, early scaffold"
+description = "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): build, validate, stamp and QR, offline"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
@@ -18,7 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    "mcp-einvoicing-core[xslt2,qr]>=1.41.0,<2.0.0",
+    "mcp-einvoicing-core[xslt2,qr]>=1.42.1,<2.0.0",
 ]
 
 [project.scripts]
@@ -49,6 +49,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
+pythonpath = ["tests"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 

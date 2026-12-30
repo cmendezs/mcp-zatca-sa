@@ -1,5 +1,7 @@
 # mcp-zatca-sa 🇸🇦
 
+[English](README.md) | [العربية](README.ar.md)
+
 <!-- mcp-name: io.github.cmendezs/mcp-zatca-sa -->
 
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
@@ -10,8 +12,9 @@ A Python MCP server for Saudi e-invoicing (**ZATCA FATOORA**, UBL 2.1, a KSA pro
 EN 16931), built on [**mcp-einvoicing-core**](https://github.com/cmendezs/mcp-einvoicing-core),
 the shared base library for e-invoicing MCP servers.
 
-**Status: early scaffold, not released.** It cannot build, validate, sign or submit invoices
-yet. The only tool reports the scope.
+**Status: not released.** It builds, validates, hashes, stamps and QR encodes invoices
+offline. It does not onboard, clear or report anything with ZATCA, and the stamp has not been
+verified against ZATCA's compliance checks.
 
 ## Installation
 
@@ -31,7 +34,18 @@ uvx mcp-zatca-sa
 
 ## Configuration
 
-No environment variables are required.
+All variables are optional. See `.env.example`.
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `ZATCA_SDK_PATH` | validation | Folder holding your copy of the ZATCA SDK, for the UBL schema and official Schematron stages |
+| `ZATCA_PRIVATE_KEY_PATH` | `sa__stamp_invoice` | PEM file of the secp256k1 private key |
+| `ZATCA_CERTIFICATE_PATH` | `sa__stamp_invoice` | PEM file of the certificate (CSID) |
+| `ZATCA_PRIVATE_KEY_PASSWORD` | `sa__stamp_invoice` | Password of the key, when encrypted |
+
+The ZATCA SDK is not shipped with this package. Download it from ZATCA and point
+`ZATCA_SDK_PATH` at the extracted folder. Without it, the stages that need it are reported as
+`unavailable` and the result is not marked compliant.
 
 ## Claude Desktop integration
 
@@ -92,32 +106,64 @@ Add to either file. Kiro reloads MCP configuration on save.
 }
 ```
 
-Security tip: if a later version needs secrets, keep them out of this file with
-`"VAR_NAME": "${VAR_NAME}"` interpolation.
+Security tip: the key variables hold file paths. Keep the PEM files outside any repository
+and readable by your user only.
 
 ## Available tools
 
-- `sa__get_scope`: what the server covers and what it leaves out
+| Tool | What it does |
+|---|---|
+| `sa__build_invoice` | Unsigned UBL 2.1 XML for a tax or simplified invoice, credit or debit note |
+| `sa__validate_invoice` | Staged validation report |
+| `sa__parse_invoice` | XML back to fields |
+| `sa__compute_invoice_hash` | Invoice hash, the next document's previous invoice hash |
+| `sa__verify_invoice_chain` | Hash chain and invoice counter check |
+| `sa__generate_qr` | QR payload and PNG |
+| `sa__decode_qr` | QR payload to tags |
+| `sa__stamp_invoice` | Cryptographic stamp and QR code (experimental) |
+| `sa__get_scope` | What the server covers and what it leaves out |
+
+Parameters are listed in [`docs/TOOLS.md`](docs/TOOLS.md).
+
+### Typical flow
+
+1. `sa__build_invoice` with your invoice fields. VAT rates are your input. For the first
+   document of a chain, take `initial_previous_invoice_hash` from `sa__get_scope`.
+2. Simplified invoice: `sa__stamp_invoice`, then report it to ZATCA with your own tooling.
+   Standard invoice: submit it for clearance; ZATCA applies the stamp and QR code.
+3. Keep the returned `invoice_hash` as the next document's previous invoice hash.
+
+### Validation stages
+
+| Stage | Source | Blocks | Needs the SDK |
+|---|---|---|---|
+| `xsd` | UBL 2.1 schema | yes | yes |
+| `en16931` | EN 16931 Schematron | no, informational because KSA deviates from it | no |
+| `ksa_rules` | KSA business rules written in this package | yes | no |
+| `zatca_schematron` | ZATCA's KSA Schematron | yes | yes |
+| `integrity` | Hash, stamp, QR, previous invoice hash | yes | no |
+
+`ksa_rules` covers part of the KSA rules. The others, mostly field length limits and some code
+lists, run only in `zatca_schematron`.
 
 ## Architecture
 
 `ZatcaInvoice` subclasses `EN16931Invoice` from `mcp_einvoicing_core.en16931`, because the
-ZATCA XML Implementation Standard is based on EN 16931. KSA business rules are not
-implemented yet, and an EN 16931 pass alone is not KSA compliance.
+ZATCA XML Implementation Standard is based on EN 16931. An EN 16931 pass alone is not KSA
+compliance.
 
 ## Vendor neutrality
 
-This server is meant to implement the standard itself: documents are built and validated
-locally, and your signing keys stay in your infrastructure. It is not a client for a
-commercial invoicing platform. In the ZATCA model you exchange documents with the authority's
-own platform; this package does not do that yet.
+This server implements the standard itself: documents are built and validated locally, and your
+signing keys stay in your infrastructure. It is not a client for a commercial invoicing
+platform. In the ZATCA model you exchange documents with the authority's own platform; this
+package does not do that yet.
 
 ## Supported standards
 
-Target baseline, not yet implemented:
-
 - Electronic Invoice XML Implementation Standard 1.2 (2023-05-19)
 - Security Features Implementation Standards 1.2 (2023-05-19)
+- Rule identifiers and severities follow the ZATCA SDK 3.4.9
 
 Sources and open questions are listed in [`specs/README.md`](specs/README.md).
 
