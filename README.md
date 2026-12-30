@@ -4,7 +4,9 @@
 
 <!-- mcp-name: io.github.cmendezs/mcp-zatca-sa -->
 
-![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
+[![PyPI version](https://badge.fury.io/py/mcp-zatca-sa.svg)](https://badge.fury.io/py/mcp-zatca-sa)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-zatca-sa.svg)](https://pypi.org/project/mcp-zatca-sa/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 ## Introduction
 
@@ -12,24 +14,36 @@ A Python MCP server for Saudi e-invoicing (**ZATCA FATOORA**, UBL 2.1, a KSA pro
 EN 16931), built on [**mcp-einvoicing-core**](https://github.com/cmendezs/mcp-einvoicing-core),
 the shared base library for e-invoicing MCP servers.
 
-**Status: not released.** It builds, validates, hashes, stamps and QR encodes invoices
-offline. It does not onboard, clear or report anything with ZATCA, and the stamp has not been
-verified against ZATCA's compliance checks.
+**Scope of 0.1.0:** it builds, validates, hashes, stamps and QR encodes invoices offline. It
+does not onboard, clear or report anything with ZATCA. The stamp is experimental: it has not
+been verified against ZATCA's compliance checks.
 
 ## Installation
 
-The package is not on PyPI yet. Install it from a clone:
+### Requirements
+
+- Python ≥ 3.11
+- [`mcp-einvoicing-core`](https://github.com/cmendezs/mcp-einvoicing-core) (installed
+  automatically as a dependency)
+
+### Using `uvx` (recommended)
+
+```bash
+uvx mcp-zatca-sa
+```
+
+### Using `uv`
+
+```bash
+uv add mcp-zatca-sa
+```
+
+### From source
 
 ```bash
 git clone https://github.com/cmendezs/mcp-zatca-sa.git
 cd mcp-zatca-sa
 uv sync --all-extras
-```
-
-After the first release:
-
-```bash
-uvx mcp-zatca-sa
 ```
 
 ## Configuration
@@ -49,7 +63,7 @@ The ZATCA SDK is not shipped with this package. Download it from ZATCA and point
 
 ## Claude Desktop integration
 
-Add to `claude_desktop_config.json` once the package is released:
+Add to `claude_desktop_config.json`:
 
 ```json
 {

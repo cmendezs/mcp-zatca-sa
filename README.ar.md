@@ -4,7 +4,9 @@
 
 <!-- mcp-name: io.github.cmendezs/mcp-zatca-sa -->
 
-![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
+[![PyPI version](https://badge.fury.io/py/mcp-zatca-sa.svg)](https://badge.fury.io/py/mcp-zatca-sa)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-zatca-sa.svg)](https://pypi.org/project/mcp-zatca-sa/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 ## المقدمة
 
@@ -13,24 +15,36 @@
 [**mcp-einvoicing-core**](https://github.com/cmendezs/mcp-einvoicing-core)، المكتبة الأساسية
 المشتركة.
 
-**الحالة: لم يُصدر بعد.** ينشئ الفواتير ويتحقق منها ويحسب تجزئتها ويختمها ويولّد رمز
-الاستجابة السريعة دون اتصال. لا يقوم بالتسجيل أو الاعتماد أو الإبلاغ لدى الهيئة، ولم يُتحقق
-من الختم عبر فحوصات الامتثال الخاصة بالهيئة.
+**نطاق الإصدار 0.1.0:** ينشئ الفواتير ويتحقق منها ويحسب تجزئتها ويختمها ويولّد رمز
+الاستجابة السريعة دون اتصال. لا يقوم بالتسجيل أو الاعتماد أو الإبلاغ لدى الهيئة. الختم
+تجريبي: لم يُتحقق منه عبر فحوصات الامتثال الخاصة بالهيئة.
 
 ## التثبيت
 
-الحزمة غير متوفرة على PyPI بعد. ثبّتها من نسخة مستنسخة:
+### المتطلبات
+
+- Python ≥ 3.11
+- [`mcp-einvoicing-core`](https://github.com/cmendezs/mcp-einvoicing-core) (يُثبَّت تلقائيًا
+  بوصفه تبعية)
+
+### باستخدام `uvx` (موصى به)
+
+```bash
+uvx mcp-zatca-sa
+```
+
+### باستخدام `uv`
+
+```bash
+uv add mcp-zatca-sa
+```
+
+### من المصدر
 
 ```bash
 git clone https://github.com/cmendezs/mcp-zatca-sa.git
 cd mcp-zatca-sa
 uv sync --all-extras
-```
-
-بعد الإصدار الأول:
-
-```bash
-uvx mcp-zatca-sa
 ```
 
 ## الإعدادات
@@ -49,7 +63,7 @@ uvx mcp-zatca-sa
 
 ## التكامل مع Claude Desktop
 
-أضف إلى `claude_desktop_config.json` بعد إصدار الحزمة:
+أضف إلى `claude_desktop_config.json`:
 
 ```json
 {

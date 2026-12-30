@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-31
+
+First release.
+
 ### Added
 
 - Build and parse UBL 2.1 tax and simplified invoices, credit and debit notes, prepayments.
@@ -17,4 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Invoice hash and hash chain, QR code, XAdES cryptographic stamp (experimental).
 - Nine `sa__` tools.
 
-Nothing has been released yet.
+### Known limitations
+
+- No onboarding, clearance or reporting calls to ZATCA.
+- The cryptographic stamp has not been verified against ZATCA's compliance checks.
+- The package's own rules cover part of the KSA rules; the rest need a local ZATCA SDK.

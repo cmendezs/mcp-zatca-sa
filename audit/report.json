@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-30T23:02:42.500806+00:00",
+  "generated_at": "2026-12-30T23:45:56.373394+00:00",
   "pkg_name": "mcp-zatca-sa",
   "pkg_version": "0.0.0-dev",
-  "core_version": "1.42.0",
+  "core_version": "1.42.2",
   "core_version_compatible": true,
   "exit_code": 1,
   "total_blocking": 0,
@@ -1157,7 +1157,7 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp-einvoicing-core",
-          "message": "Installed: 1.42.0 | Declared range: [xslt2,qr]>=1.42.1,<2.0.0 | Compatible: True"
+          "message": "Installed: 1.42.2 | Declared range: [xslt2,qr]>=1.42.1,<2.0.0 | Compatible: True"
         }
       ]
     },
