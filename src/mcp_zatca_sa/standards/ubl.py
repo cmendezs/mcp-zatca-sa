@@ -54,6 +54,23 @@ def _time_fits(value: time) -> bool:
     return not value.microsecond and (offset is None or not offset.total_seconds())
 
 
+def _identifiers(party: ZatcaParty) -> list[tuple[str, str | None, str | None]]:
+    """The party's (id, schemeID, schemeName) entries, ``other_id`` first.
+
+    ``other_id`` and ``identifiers`` both hold BT-29 / BT-46, so an identifier
+    given in both is one entry.
+    """
+    entries = list(
+        dict.fromkeys((i.id, i.scheme_id or None, i.scheme_name or None) for i in party.identifiers)
+    )
+    if party.other_id:
+        key = (party.other_id, party.other_id_scheme or None)
+        same = [e for e in entries if e[:2] == key]
+        first = same[0] if same else (*key, None)
+        entries = [first, *(e for e in entries if e != first)]
+    return entries
+
+
 def _refuse_unwritable(invoice: ZatcaInvoice) -> None:
     """Raise on a value that the XML cannot carry, naming the field."""
     sar = invoice.tax_total if invoice.currency_code == "SAR" else invoice.tax_total_sar
@@ -76,6 +93,14 @@ def _refuse_unwritable(invoice: ZatcaInvoice) -> None:
             continue
         if party.other_id_scheme and not party.other_id:
             problems.append(f"{name}.other_id_scheme (needs other_id)")
+        if len(_identifiers(party)) > 1:
+            # BR-KSA-08 for the seller. The ZATCA SDK 3.4.9 Schematron stops with a
+            # runtime error on two identifications of either party.
+            rule = "BR-KSA-08" if name == "seller" else "BT-46"
+            problems.append(
+                f"{name}.identifiers (one other identification only, {rule}; "
+                "other_id and identifiers count together)"
+            )
         if party.electronic_address_scheme and not party.electronic_address:
             problems.append(f"{name}.electronic_address_scheme (needs electronic_address)")
     allowances = [("allowances_charges", invoice.allowances_charges)]
@@ -253,18 +278,33 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
                     else {}
                 ),
             )
-        if party.other_id:
-            identification = _add(element, "cac:PartyIdentification")
-            _add(identification, "cbc:ID", party.other_id, schemeID=party.other_id_scheme or "")
+        for value, scheme_id, scheme_name in _identifiers(party):
+            attributes = {"schemeID": scheme_id, "schemeName": scheme_name}
+            _add(
+                _add(element, "cac:PartyIdentification"),
+                "cbc:ID",
+                value,
+                **{k: v for k, v in attributes.items() if v},
+            )
         if party.address:
             self._address(element, party.address)
         if party.vat_id:
             scheme = _add(element, "cac:PartyTaxScheme")
             _add(scheme, "cbc:CompanyID", party.vat_id)
             _add(_add(scheme, "cac:TaxScheme"), "cbc:ID", "VAT")
-        if party.name:
+        if party.name or party.legal_registration_id:
             legal = _add(element, "cac:PartyLegalEntity")
-            _add(legal, "cbc:RegistrationName", party.name)
+            _opt(legal, "cbc:RegistrationName", party.name)
+            if party.legal_registration_id:
+                # BT-30 / BT-47. No ZATCA rule covers it, and it does not replace
+                # the other identification of BR-KSA-08 and BR-KSA-14.
+                icd = party.legal_registration_id_scheme
+                _add(
+                    legal,
+                    "cbc:CompanyID",
+                    party.legal_registration_id,
+                    **({"schemeID": icd} if icd else {}),
+                )
         if party.contact_name or party.contact_phone or party.contact_email:
             contact = _add(element, "cac:Contact")
             _opt(contact, "cbc:Name", party.contact_name)
@@ -438,9 +478,24 @@ class ZatcaUBLParser(EN16931UBLParser):
                 "country_code": text(root, address + "cac:Country/cbc:IdentificationCode") or "SA",
             }
         identifier = base + "cac:PartyIdentification/cbc:ID"
+        identifiers = [
+            {
+                "id": (element.text or "").strip(),
+                "scheme_id": element.get("schemeID") or None,
+                "scheme_name": element.get("schemeName") or None,
+            }
+            for element in nodes(root, identifier)
+            if (element.text or "").strip()
+        ]
+        # One plain identification is fully described by other_id.
+        if len(identifiers) == 1 and not identifiers[0]["scheme_name"]:
+            identifiers = []
         endpoint = base + "cbc:EndpointID"
+        company = base + "cac:PartyLegalEntity/cbc:CompanyID"
         contact = base + "cac:Contact/"
         return {
+            "legal_registration_id": text(root, company) or None,
+            "legal_registration_id_scheme": text(root, company + "/@schemeID") or None,
             "electronic_address": text(root, endpoint) or None,
             "electronic_address_scheme": text(root, endpoint + "/@schemeID") or None,
             "contact_name": text(root, contact + "cbc:Name") or None,
@@ -450,5 +505,6 @@ class ZatcaUBLParser(EN16931UBLParser):
             "vat_id": text(root, base + "cac:PartyTaxScheme/cbc:CompanyID") or None,
             "other_id": text(root, identifier) or None,
             "other_id_scheme": text(root, identifier + "/@schemeID") or None,
+            "identifiers": identifiers,
             "address": postal,
         }

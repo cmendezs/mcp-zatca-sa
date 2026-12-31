@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import re
 import typing
 from typing import Any
 
 import pytest
 from conftest import invoice_data
 from pydantic import BaseModel
+from test_build import failures
 
 from mcp_zatca_sa.models.invoice import ZatcaInvoice
 from mcp_zatca_sa.standards.ubl import ZatcaUBLParser, ZatcaUBLSerializer
-from mcp_zatca_sa.tools.invoice import sa__build_invoice
+from mcp_zatca_sa.tools.invoice import sa__build_invoice, sa__parse_invoice
 from mcp_zatca_sa.utils import stamp
 from mcp_zatca_sa.validators import official
 
@@ -25,6 +27,9 @@ def _party(name: str) -> dict[str, Any]:
         "vat_id": "300000000000003",
         "other_id": f"ID{name}",
         "other_id_scheme": "OTH",
+        "identifiers": [{"id": f"ID{name}", "scheme_id": "OTH", "scheme_name": "CR"}],
+        "legal_registration_id": f"LEGAL{name}",
+        "legal_registration_id_scheme": "0088",
         "electronic_address": f"{name}-endpoint",
         "electronic_address_scheme": "0088",
         "contact_name": f"{name} contact",
@@ -230,6 +235,7 @@ def _with(path: str, value: Any) -> dict[str, Any]:
         ("payment_means.creditor_id", "DE98ZZZ", "payment_means.creditor_id"),
         ("preceding_invoice_date", "2026-01-01", "preceding_invoice_date"),
         ("buyer.electronic_address_scheme", "0088", "buyer.electronic_address_scheme"),
+        ("seller.legal_registration_id_scheme", "0088", "legal_registration_id_scheme"),
         ("line_items.0.standard_article_id_scheme", "0160", "standard_article_id_scheme"),
         (
             "allowances_charges",
@@ -251,3 +257,67 @@ def test_payment_terms_are_at_the_ksa_path() -> None:
     xml = sa__build_invoice(invoice_data(payment_terms="30 days"))["xml"]
     assert "<cbc:PaymentNote>30 days</cbc:PaymentNote>" in xml
     assert "<cac:PaymentTerms>" not in xml
+
+
+def test_legal_registration_id_leaves_the_ksa_identifier_alone() -> None:
+    data = invoice_data()
+    data["seller"]["legal_registration_id"] = "1234567890"
+    xml = sa__build_invoice(data)["xml"]
+    assert "<cbc:CompanyID>1234567890</cbc:CompanyID></cac:PartyLegalEntity>" in xml
+    assert '<cbc:ID schemeID="CRN">1010101010</cbc:ID></cac:PartyIdentification>' in xml
+
+
+def _ids(xml: str, party: str) -> list[str]:
+    block = xml.split(f"<cac:{party}>")[1].split(f"</cac:{party}>")[0]
+    return re.findall(r"<cac:PartyIdentification>(.*?)</cac:PartyIdentification>", block)
+
+
+def test_identifier_given_twice_is_written_once() -> None:
+    data = invoice_data()
+    data["seller"]["identifiers"] = [{"id": "1010101010", "scheme_id": "CRN"}] * 2
+    xml = sa__build_invoice(data)["xml"]
+    assert _ids(xml, "AccountingSupplierParty") == ['<cbc:ID schemeID="CRN">1010101010</cbc:ID>']
+
+
+def test_identifiers_replace_other_id() -> None:
+    data = invoice_data()
+    del data["seller"]["other_id"], data["seller"]["other_id_scheme"]
+    data["seller"]["identifiers"] = [{"id": "1010101010", "scheme_id": "CRN"}]
+    result = sa__build_invoice(data)
+    assert failures(result["xml"]) == set()
+    assert _ids(result["xml"], "AccountingSupplierParty") == [
+        '<cbc:ID schemeID="CRN">1010101010</cbc:ID>'
+    ]
+    assert sa__build_invoice(sa__parse_invoice(result["xml"]))["xml"] == result["xml"]
+
+
+def test_parsing_keeps_every_identification() -> None:
+    """A received document with two is read whole, and cannot be built again."""
+    one = '<cac:PartyIdentification><cbc:ID schemeID="CRN">1010101010</cbc:ID>'
+    two = '<cac:PartyIdentification><cbc:ID schemeID="MOM">2</cbc:ID></cac:PartyIdentification>'
+    xml = sa__build_invoice(invoice_data())["xml"].replace(one, two + one)
+    parsed = sa__parse_invoice(xml)
+    assert [i["id"] for i in parsed["seller"]["identifiers"]] == ["2", "1010101010"]
+    with pytest.raises(ValueError, match="seller.identifiers"):
+        sa__build_invoice(parsed)
+
+
+@pytest.mark.parametrize(
+    ("party", "identifiers", "field"),
+    [
+        ("seller", [{"id": "2020202020", "scheme_id": "CRN"}], "seller.identifiers"),
+        ("seller", [{"id": "1010101010", "scheme_id": "MOM"}], "seller.identifiers"),
+        (
+            "buyer",
+            [{"id": "1", "scheme_id": "CRN"}, {"id": "2", "scheme_id": "NAT"}],
+            "buyer.identifiers",
+        ),
+    ],
+)
+def test_invalid_identifiers_are_refused(
+    party: str, identifiers: list[dict[str, str]], field: str
+) -> None:
+    data = invoice_data()
+    data[party]["identifiers"] = identifiers
+    with pytest.raises(ValueError, match=field):
+        sa__build_invoice(data)

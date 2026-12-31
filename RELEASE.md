@@ -22,11 +22,11 @@ mcp-publisher login github
 
 ## Release Steps
 
-**Step 1, version bump:** update `version` in `pyproject.toml` and `server.json` (top-level and `packages[].version`).
+**Step 1, version bump:** update `version` in `pyproject.toml`, `src/mcp_zatca_sa/__init__.py` and `server.json` (top-level and `packages[].version`). If the release needs a newer `mcp-einvoicing-core`, publish core first and raise the floor in `pyproject.toml`.
 
 **Step 2, commit, tag and push:**
 ```bash
-git add pyproject.toml server.json
+git add pyproject.toml server.json src/mcp_zatca_sa/__init__.py CHANGELOG.md
 git commit -m "release: v{VERSION}: {summary}"
 git push origin main
 git tag v{VERSION}

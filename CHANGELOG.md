@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-31
+
+### Fixed
+
+- The legal registration identifier of the seller and buyer (BT-30, BT-47) and its scheme are
+  written to `PartyLegalEntity/CompanyID` and parsed back. With `mcp-einvoicing-core` 1.44.0
+  they were accepted and left out of the XML. ZATCA's data dictionary does not list them; they
+  do not replace `other_id`, which `BR-KSA-08` and `BR-KSA-14` check.
+- The `identifiers` list of the seller and buyer (BT-29, BT-46) is written to
+  `PartyIdentification` and parsed back. It counts together with `other_id`, and an identifier
+  given in both is written once. A party has one other identification: a second one is
+  refused (`BR-KSA-08` for the seller, BT-46 for the buyer). ZATCA's data dictionary lists the
+  buyer's as `0..*`, but the SDK 3.4.9 Schematron stops with a runtime error on two.
+
+### Changed
+
+- Requires `mcp-einvoicing-core` 1.44.1 or later.
+
 ## [0.1.1] - 2026-12-31
 
 ### Fixed

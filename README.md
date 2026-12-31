@@ -172,6 +172,9 @@ Your system owns the counter and the chain; this server stores neither.
   reference, a VAT rate on category `O` allowances, an unused exemption, or an issue time with
   fractions of a second or a time zone other than UTC.
 
+The seller and the buyer each have one other identification: `other_id`, or one entry of
+`identifiers`. A second one is refused (`BR-KSA-08` for the seller).
+
 Every other accepted field is written to the XML. ZATCA's data dictionary does not list some of
 them, such as the due date, buyer reference, contacts and item description: they are written as
 additional UBL 2.1 elements, which the XML standard allows.
