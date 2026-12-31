@@ -14,7 +14,7 @@ A Python MCP server for Saudi e-invoicing (**ZATCA FATOORA**, UBL 2.1, a KSA pro
 EN 16931), built on [**mcp-einvoicing-core**](https://github.com/cmendezs/mcp-einvoicing-core),
 the shared base library for e-invoicing MCP servers.
 
-**Scope of 0.1.0:** it builds, validates, hashes, stamps and QR encodes invoices offline. It
+**Scope of 0.1.x:** it builds, validates, hashes, stamps and QR encodes invoices offline. It
 does not onboard, clear or report anything with ZATCA. The stamp is experimental: it has not
 been verified against ZATCA's compliance checks.
 
@@ -60,6 +60,9 @@ All variables are optional. See `.env.example`.
 The ZATCA SDK is not shipped with this package. Download it from ZATCA and point
 `ZATCA_SDK_PATH` at the extracted folder. Without it, the stages that need it are reported as
 `unavailable` and the result is not marked compliant.
+
+Use SDK 3.4.9. A ZATCA Schematron that lacks any of its rule IDs is marked `stale`: its findings
+are listed, but they do not make an invoice fail.
 
 ## Claude Desktop integration
 
@@ -146,6 +149,32 @@ Parameters are listed in [`docs/TOOLS.md`](docs/TOOLS.md).
 2. Simplified invoice: `sa__stamp_invoice`, then report it to ZATCA with your own tooling.
    Standard invoice: submit it for clearance; ZATCA applies the stamp and QR code.
 3. Keep the returned `invoice_hash` as the next document's previous invoice hash.
+
+### Invoice counter and hash chain
+
+Your system owns the counter and the chain; this server stores neither.
+
+- Never reuse an `invoice_counter_value` and never reset the counter. It goes up for every
+  document: invoices, credit notes and debit notes, standard and simplified.
+- Chain rejected documents too. A document that ZATCA rejects keeps its counter value, and the
+  next document takes a new value and the hash of the rejected one.
+
+### Input checks
+
+`sa__build_invoice` refuses the input, naming the field, when:
+
+- a field name is unknown, for example `line_charges` (a line charge goes in `line_allowances`
+  with `is_charge` set to `true`);
+- an amount or a VAT rate has more than two decimals. Unit prices and quantities may have more;
+- a value cannot be written to the XML: `payment_means.creditor_id`, a
+  `vat_accounting_currency_code` other than `SAR`, a second VAT total that differs from the one
+  written, an identifier scheme without its identifier, a preceding invoice date without its
+  reference, a VAT rate on category `O` allowances, an unused exemption, or an issue time with
+  fractions of a second or a time zone other than UTC.
+
+Every other accepted field is written to the XML. ZATCA's data dictionary does not list some of
+them, such as the due date, buyer reference, contacts and item description: they are written as
+additional UBL 2.1 elements, which the XML standard allows.
 
 ### Validation stages
 

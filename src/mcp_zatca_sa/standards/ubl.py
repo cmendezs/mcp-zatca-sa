@@ -1,4 +1,9 @@
-"""ZATCA UBL 2.1: every document type uses the ``Invoice`` root."""
+"""ZATCA UBL 2.1: every document type uses the ``Invoice`` root.
+
+The XML standard 1.2 (chapter 1) sets the minimum fields and lets suppliers add
+further UBL fields. Fields it does not list are therefore written in their UBL 2.1
+place. A field with no place in a ZATCA invoice is refused, never dropped.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +20,7 @@ from mcp_zatca_sa.models.invoice import (
     ZatcaInvoice,
     ZatcaParty,
 )
-from mcp_zatca_sa.models.totals import round2
+from mcp_zatca_sa.models.totals import check_decimals, round2
 from mcp_zatca_sa.utils.xml import NS, nodes, parse, text
 
 
@@ -40,12 +45,72 @@ def _plain(value: Decimal) -> str:
     return f"{value:f}"
 
 
+def _clock(value: time) -> str:
+    return value.strftime("%H:%M:%S") + ("Z" if value.utcoffset() is not None else "")
+
+
+def _time_fits(value: time) -> bool:
+    offset = value.utcoffset()
+    return not value.microsecond and (offset is None or not offset.total_seconds())
+
+
+def _refuse_unwritable(invoice: ZatcaInvoice) -> None:
+    """Raise on a value that the XML cannot carry, naming the field."""
+    sar = invoice.tax_total if invoice.currency_code == "SAR" else invoice.tax_total_sar
+    means = invoice.payment_means
+    problems: list[str] = []
+    if invoice.vat_accounting_currency_code not in (None, "SAR"):
+        problems.append("vat_accounting_currency_code (must be SAR, BR-KSA-EN16931-02)")
+    if invoice.currency_code == "SAR" and invoice.tax_total_sar not in (None, sar):
+        problems.append("tax_total_sar (differs from tax_total on a SAR invoice)")
+    if invoice.tax_total_in_accounting_currency not in (None, sar):
+        problems.append("tax_total_in_accounting_currency (give the SAR total in tax_total_sar)")
+    if means and means.creditor_id:
+        problems.append(
+            "payment_means.creditor_id (would be a second seller identification, BR-KSA-08)"
+        )
+    if invoice.preceding_invoice_date and not invoice.preceding_invoice_reference:
+        problems.append("preceding_invoice_date (needs preceding_invoice_reference)")
+    for name, party in (("seller", invoice.seller), ("buyer", invoice.buyer)):
+        if party is None:
+            continue
+        if party.other_id_scheme and not party.other_id:
+            problems.append(f"{name}.other_id_scheme (needs other_id)")
+        if party.electronic_address_scheme and not party.electronic_address:
+            problems.append(f"{name}.electronic_address_scheme (needs electronic_address)")
+    allowances = [("allowances_charges", invoice.allowances_charges)]
+    for i, line in enumerate(invoice.line_items):
+        allowances.append((f"line_items[{i}].line_allowances", line.line_allowances))
+        if line.standard_article_id_scheme and not line.standard_article_id:
+            problems.append(
+                f"line_items[{i}].standard_article_id_scheme (needs standard_article_id)"
+            )
+    for path, items in allowances:
+        problems += [
+            f"{path}[{i}].tax_rate (category O carries no rate)"
+            for i, item in enumerate(items)
+            if item.tax_category == "O" and item.tax_rate
+        ]
+    times = [("issue_time", invoice.issue_time)] + [
+        (f"prepayments[{i}].issue_time", p.issue_time) for i, p in enumerate(invoice.prepayments)
+    ]
+    problems += [
+        f"{name} (whole seconds, local or UTC only)"
+        for name, value in times
+        if not _time_fits(value)
+    ]
+    if problems:
+        raise ValueError(f"Cannot be written to a ZATCA invoice: {'; '.join(problems)}.")
+
+
 class ZatcaUBLSerializer(EN16931UBLSerializer):
     """Unsigned ZATCA invoice XML, in UBL 2.1 element order."""
 
     _credit_note_as_invoice = True
 
     def serialize(self, invoice: ZatcaInvoice) -> bytes:  # type: ignore[override]
+        check_decimals(invoice.model_dump())
+        _refuse_unwritable(invoice)
         return bytes(
             etree.tostring(self._build_root(invoice), xml_declaration=True, encoding="UTF-8")
         )
@@ -55,20 +120,28 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
         nsmap.update({k: NS[k] for k in ("cac", "cbc", "ext")})
         root = etree.Element(f"{{{NS['ubl']}}}Invoice", nsmap=nsmap)  # type: ignore[arg-type]
         currency = invoice.currency_code
+        _opt(root, "cbc:CustomizationID", invoice.profile)
         _opt(root, "cbc:ProfileID", invoice.business_process)
         _add(root, "cbc:ID", invoice.invoice_number)
         _add(root, "cbc:UUID", invoice.document_uuid)
         _add(root, "cbc:IssueDate", invoice.invoice_date.isoformat())
-        _add(root, "cbc:IssueTime", invoice.issue_time.strftime("%H:%M:%S"))
+        _add(root, "cbc:IssueTime", _clock(invoice.issue_time))
+        _opt(root, "cbc:DueDate", invoice.due_date)
         _add(root, "cbc:InvoiceTypeCode", invoice.invoice_type_code, name=invoice.transaction_code)
         _opt(root, "cbc:Note", invoice.note)
         _add(root, "cbc:DocumentCurrencyCode", currency)
         _add(root, "cbc:TaxCurrencyCode", "SAR")
+        _opt(root, "cbc:BuyerReference", invoice.buyer_reference)
+        if invoice.billing_period_start or invoice.billing_period_end:
+            period = _add(root, "cac:InvoicePeriod")
+            _opt(period, "cbc:StartDate", invoice.billing_period_start)
+            _opt(period, "cbc:EndDate", invoice.billing_period_end)
         if invoice.purchase_order_reference:
             _add(_add(root, "cac:OrderReference"), "cbc:ID", invoice.purchase_order_reference)
         if invoice.preceding_invoice_reference:
             billing = _add(_add(root, "cac:BillingReference"), "cac:InvoiceDocumentReference")
             _add(billing, "cbc:ID", invoice.preceding_invoice_reference)
+            _opt(billing, "cbc:IssueDate", invoice.preceding_invoice_date)
         if invoice.contract_reference:
             contract = _add(root, "cac:ContractDocumentReference")
             _add(contract, "cbc:ID", invoice.contract_reference)
@@ -84,6 +157,8 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
             invoice.previous_invoice_hash,
             mimeCode="text/plain",
         )
+        if invoice.project_reference:
+            _add(_add(root, "cac:ProjectReference"), "cbc:ID", invoice.project_reference)
 
         self._party(root, "cac:AccountingSupplierParty", invoice.seller)
         self._party(root, "cac:AccountingCustomerParty", invoice.buyer)
@@ -93,15 +168,7 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
             _opt(delivery, "cbc:ActualDeliveryDate", invoice.delivery_date)
             _opt(delivery, "cbc:LatestDeliveryDate", invoice.supply_end_date)
 
-        means = invoice.payment_means
-        if means or invoice.issuance_reason:
-            element = _add(root, "cac:PaymentMeans")
-            _add(element, "cbc:PaymentMeansCode", means.type_code if means else "1")
-            _opt(element, "cbc:InstructionNote", invoice.issuance_reason)
-            if means and means.iban:
-                _add(_add(element, "cac:PayeeFinancialAccount"), "cbc:ID", means.iban)
-        if invoice.payment_terms:
-            _add(_add(root, "cac:PaymentTerms"), "cbc:Note", invoice.payment_terms)
+        self._payment(root, invoice)
 
         for item in invoice.allowances_charges:
             self._build_allowance_charge(root, item, currency)
@@ -129,6 +196,31 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
         self._lines(root, invoice)
         return root
 
+    def _payment(self, root: etree._Element, invoice: ZatcaInvoice) -> None:
+        means = invoice.payment_means
+        if not (means or invoice.issuance_reason or invoice.payment_terms):
+            return
+        element = _add(root, "cac:PaymentMeans")
+        _add(element, "cbc:PaymentMeansCode", means.type_code if means else "1")
+        _opt(element, "cbc:InstructionNote", invoice.issuance_reason)
+        if means:
+            _opt(element, "cbc:PaymentID", means.payment_id)
+        account = (means.iban, means.account_name, means.bic) if means else (None, None, None)
+        if any(account) or invoice.payment_terms:
+            payee = _add(element, "cac:PayeeFinancialAccount")
+            _opt(payee, "cbc:ID", account[0])
+            _opt(payee, "cbc:Name", account[1])
+            # KSA-22, at the path the data dictionary gives.
+            _opt(payee, "cbc:PaymentNote", invoice.payment_terms)
+            if account[2]:
+                _add(_add(payee, "cac:FinancialInstitutionBranch"), "cbc:ID", account[2])
+        if means and (means.mandate_reference or means.debited_account_id):
+            mandate = _add(element, "cac:PaymentMandate")
+            _opt(mandate, "cbc:ID", means.mandate_reference)
+            if means.debited_account_id:
+                payer = _add(mandate, "cac:PayerFinancialAccount")
+                _add(payer, "cbc:ID", means.debited_account_id)
+
     def _category(
         self,
         parent: etree._Element,
@@ -150,6 +242,17 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
         if party is None:
             return
         element = _add(outer, "cac:Party")
+        if party.electronic_address:
+            _add(
+                element,
+                "cbc:EndpointID",
+                party.electronic_address,
+                **(
+                    {"schemeID": party.electronic_address_scheme}
+                    if party.electronic_address_scheme
+                    else {}
+                ),
+            )
         if party.other_id:
             identification = _add(element, "cac:PartyIdentification")
             _add(identification, "cbc:ID", party.other_id, schemeID=party.other_id_scheme or "")
@@ -162,6 +265,11 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
         if party.name:
             legal = _add(element, "cac:PartyLegalEntity")
             _add(legal, "cbc:RegistrationName", party.name)
+        if party.contact_name or party.contact_phone or party.contact_email:
+            contact = _add(element, "cac:Contact")
+            _opt(contact, "cbc:Name", party.contact_name)
+            _opt(contact, "cbc:Telephone", party.contact_phone)
+            _opt(contact, "cbc:ElectronicMail", party.contact_email)
 
     def _address(self, party: etree._Element, address: ZatcaAddress) -> None:
         element = _add(party, "cac:PostalAddress")
@@ -185,6 +293,7 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
             _add(element, "cbc:ID", line.line_id)
             _add(element, "cbc:InvoicedQuantity", _plain(line.quantity), unitCode=line.unit_code)
             _money(element, "cbc:LineExtensionAmount", line.line_net_amount, currency)
+            _opt(element, "cbc:AccountingCost", line.buyer_accounting_reference)
             for item in line.line_allowances:
                 self._build_allowance_charge(element, item, currency)
             vat = round2(line.line_net_amount * line.tax_rate / 100)
@@ -192,7 +301,22 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
             _money(tax, "cbc:TaxAmount", vat, currency)
             _money(tax, "cbc:RoundingAmount", line.line_net_amount + vat, currency)
             goods = _add(element, "cac:Item")
+            _opt(goods, "cbc:Description", line.description)
             _add(goods, "cbc:Name", line.name)
+            for tag, identifier in (
+                ("cac:BuyersItemIdentification", line.buyer_article_id),
+                ("cac:SellersItemIdentification", line.seller_article_id),
+            ):
+                if identifier:
+                    _add(_add(goods, tag), "cbc:ID", identifier)
+            if line.standard_article_id:
+                scheme = line.standard_article_id_scheme
+                _add(
+                    _add(goods, "cac:StandardItemIdentification"),
+                    "cbc:ID",
+                    line.standard_article_id,
+                    **({"schemeID": scheme} if scheme else {}),
+                )
             self._category(goods, "cac:ClassifiedTaxCategory", line.tax_category, line.tax_rate)
             price = _add(element, "cac:Price")
             _add(price, "cbc:PriceAmount", _plain(line.unit_price), currencyID=currency)
@@ -219,7 +343,7 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
         _add(reference, "cbc:ID", advance.invoice_id)
         _opt(reference, "cbc:UUID", advance.uuid)
         _add(reference, "cbc:IssueDate", advance.issue_date.isoformat())
-        _add(reference, "cbc:IssueTime", advance.issue_time.strftime("%H:%M:%S"))
+        _add(reference, "cbc:IssueTime", _clock(advance.issue_time))
         _add(reference, "cbc:DocumentTypeCode", "386")
         tax = _add(element, "cac:TaxTotal")
         _money(tax, "cbc:TaxAmount", zero, currency)
@@ -256,7 +380,7 @@ class ZatcaUBLParser(EN16931UBLParser):
                             text(element, "cac:DocumentReference/cbc:IssueDate")
                         ),
                         "issue_time": time.fromisoformat(
-                            text(element, "cac:DocumentReference/cbc:IssueTime").rstrip("Z")
+                            text(element, "cac:DocumentReference/cbc:IssueTime")
                         ),
                         "taxable_amount": text(element, subtotal + "cbc:TaxableAmount"),
                         "tax_amount": text(element, subtotal + "cbc:TaxAmount"),
@@ -277,7 +401,7 @@ class ZatcaUBLParser(EN16931UBLParser):
             tax_total=text(root, "cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount"),
             tax_total_sar=sar or None,
             document_uuid=text(root, "cbc:UUID"),
-            issue_time=text(root, "cbc:IssueTime").rstrip("Z"),
+            issue_time=text(root, "cbc:IssueTime"),
             transaction_code=text(root, "cbc:InvoiceTypeCode/@name"),
             invoice_counter_value=text(
                 root, "cac:AdditionalDocumentReference[cbc:ID='ICV']/cbc:UUID"
@@ -290,6 +414,9 @@ class ZatcaUBLParser(EN16931UBLParser):
             supply_end_date=text(root, "cac:Delivery/cbc:LatestDeliveryDate") or None,
             issuance_reason=text(root, "cac:PaymentMeans/cbc:InstructionNote") or None,
         )
+        note = text(root, "cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:PaymentNote")
+        if note:
+            base["payment_terms"] = note
         return ZatcaInvoice.model_validate(base)
 
     def _zatca_party(self, root: etree._Element, wrapper: str) -> dict[str, Any] | None:
@@ -311,7 +438,14 @@ class ZatcaUBLParser(EN16931UBLParser):
                 "country_code": text(root, address + "cac:Country/cbc:IdentificationCode") or "SA",
             }
         identifier = base + "cac:PartyIdentification/cbc:ID"
+        endpoint = base + "cbc:EndpointID"
+        contact = base + "cac:Contact/"
         return {
+            "electronic_address": text(root, endpoint) or None,
+            "electronic_address_scheme": text(root, endpoint + "/@schemeID") or None,
+            "contact_name": text(root, contact + "cbc:Name") or None,
+            "contact_phone": text(root, contact + "cbc:Telephone") or None,
+            "contact_email": text(root, contact + "cbc:ElectronicMail") or None,
             "name": text(root, base + "cac:PartyLegalEntity/cbc:RegistrationName"),
             "vat_id": text(root, base + "cac:PartyTaxScheme/cbc:CompanyID") or None,
             "other_id": text(root, identifier) or None,

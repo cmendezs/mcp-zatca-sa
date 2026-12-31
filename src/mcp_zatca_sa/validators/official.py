@@ -8,6 +8,7 @@ the official Schematron stylesheets.
 from __future__ import annotations
 
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from mcp_einvoicing_core.schematron import (
     XSDValidator,
     load_schematron_validator,
 )
+
+from mcp_zatca_sa.validators import ksa
 
 ENV_VAR = "ZATCA_SDK_PATH"
 _PATTERNS = {
@@ -36,6 +39,22 @@ def find(kind: str) -> Path | None:
 @lru_cache(maxsize=8)
 def _load(kind: str, path: Path):  # type: ignore[no-untyped-def]
     return XSDValidator(path) if kind == "xsd" else load_schematron_validator(path)
+
+
+@lru_cache(maxsize=8)
+def _missing_rules(path: Path, modified: int) -> int:
+    ids = set(re.findall(r'id="(BR-[A-Z0-9-]+)"', path.read_text(encoding="utf-8")))
+    return len((set(ksa.RULES) | set(ksa.NOT_IMPLEMENTED)) - ids)
+
+
+def missing_rules() -> int:
+    """Count the SDK 3.4.9 rule IDs that the configured ZATCA Schematron lacks.
+
+    Releases share one file name, so the content is what tells them apart. A
+    count above zero marks the stylesheet as outdated.
+    """
+    path = find("ksa")
+    return 0 if path is None else _missing_rules(path, path.stat().st_mtime_ns)
 
 
 def run(kind: str, xml: bytes) -> ValidationResult | None:

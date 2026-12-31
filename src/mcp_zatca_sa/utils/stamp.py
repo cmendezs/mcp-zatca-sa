@@ -172,7 +172,8 @@ def stamp(
     etree.SubElement(
         marker, f"{{{cbc}}}SignatureMethod"
     ).text = "urn:oasis:names:specification:ubl:dsig:enveloped:xades"
-    supplier[0].addprevious(reference)
+    # UBL order: document references, then ProjectReference, then Signature.
+    (nodes(root, "cac:ProjectReference") or supplier)[0].addprevious(reference)
     supplier[0].addprevious(marker)
     extension = etree.fromstring(
         _extension(digest_b64, signed_properties_digest(props), signature, cert_b64, props)

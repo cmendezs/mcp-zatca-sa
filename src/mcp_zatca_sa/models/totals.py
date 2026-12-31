@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 
@@ -15,11 +15,81 @@ def _dec(value: Any, default: str = "0") -> Decimal:
     return Decimal(str(default if value is None else value))
 
 
+_AMOUNTS = (
+    "sum_of_line_net_amounts",
+    "allowances_total",
+    "charges_total",
+    "tax_exclusive_amount",
+    "tax_total",
+    "tax_total_sar",
+    "tax_total_in_accounting_currency",
+    "tax_inclusive_amount",
+    "prepaid_amount",
+    "rounding_amount",
+    "amount_due",
+)
+_ALLOWANCE = ("amount", "base_amount", "tax_rate")
+
+
+def _too_precise(value: Any) -> bool:
+    """Whether writing *value* with two decimals would change it."""
+    try:
+        number = Decimal(str(value))
+    except InvalidOperation:
+        return False  # not a number: model validation reports it
+    if not number.is_finite():
+        return False
+    _, digits, exponent = number.as_tuple()
+    return int(exponent) < -2 and any(digits[int(exponent) + 2 :])
+
+
+def _items(data: dict[str, Any], name: str, path: str = "") -> list[tuple[str, dict[str, Any]]]:
+    items = data.get(name) or []
+    if not isinstance(items, list | tuple):
+        return []
+    return [(f"{path}{name}[{i}].", x) for i, x in enumerate(items) if isinstance(x, dict)]
+
+
+def check_decimals(data: dict[str, Any]) -> None:
+    """Refuse amounts and VAT rates with more than two decimals.
+
+    ZATCA writes both with two decimals (XML standard 7.3, BR-KSA-DEC-02), so a
+    longer value would be rounded without notice. Unit prices and quantities are
+    not restricted.
+
+    Raises:
+        ValueError: Naming every field that has more than two decimals.
+    """
+    groups: list[tuple[str, dict[str, Any], tuple[str, ...]]] = [("", data, _AMOUNTS)]
+    for path, line in _items(data, "line_items"):
+        groups.append((path, line, ("line_net_amount", "tax_rate")))
+        groups += [(p, x, _ALLOWANCE) for p, x in _items(line, "line_allowances", path)]
+    groups += [(p, x, _ALLOWANCE) for p, x in _items(data, "allowances_charges")]
+    groups += [
+        (p, x, ("taxable_amount", "tax_amount", "rate")) for p, x in _items(data, "tax_lines")
+    ]
+    groups += [
+        (p, x, ("taxable_amount", "tax_amount", "tax_rate")) for p, x in _items(data, "prepayments")
+    ]
+    wrong = [
+        f"{path}{name} ({values[name]})"
+        for path, values, names in groups
+        for name in names
+        if values.get(name) is not None and _too_precise(values[name])
+    ]
+    if wrong:
+        raise ValueError(f"More than 2 decimals: {', '.join(wrong)}. Round these values.")
+
+
 def complete_totals(data: dict[str, Any]) -> dict[str, Any]:
     """Return a copy of *data* with line amounts, VAT breakdown and totals filled in.
 
     Values the caller gives are kept. VAT rates are always the caller's input.
+
+    Raises:
+        ValueError: An amount or VAT rate has more than two decimals.
     """
+    check_decimals(data)
     data = dict(data)
     lines = [dict(line) for line in data.get("line_items", [])]
     for number, line in enumerate(lines, 1):
@@ -49,6 +119,15 @@ def complete_totals(data: dict[str, Any]) -> dict[str, Any]:
         groups[key] = groups.get(key, Decimal("0")) + (amount if is_charge else -amount)
 
     exemptions = data.pop("exemptions", {})
+    if exemptions:
+        if data.get("tax_lines"):
+            raise ValueError("exemptions is not used with tax_lines: put the codes in tax_lines.")
+        unused = sorted(set(exemptions) - {category for category, _ in groups})
+        if unused:
+            raise ValueError(
+                f"exemptions.{', exemptions.'.join(unused)}: no line, allowance or charge "
+                "has this category."
+            )
     if not data.get("tax_lines"):
         data["tax_lines"] = [
             {

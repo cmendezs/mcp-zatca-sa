@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-zatca-sa"
-version = "0.1.0"
+version = "0.1.1"
 description = "Saudi Arabia e-invoicing (ZATCA FATOORA, UBL 2.1): build, validate, stamp and QR, offline"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -18,7 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    "mcp-einvoicing-core[xslt2,qr]>=1.42.1,<2.0.0",
+    "mcp-einvoicing-core[xslt2,qr]>=1.42.4,<2.0.0",
 ]
 
 [project.scripts]

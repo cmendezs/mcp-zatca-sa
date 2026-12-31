@@ -11,6 +11,7 @@ from mcp_zatca_sa.utils.xml import nodes, parse, text
 from mcp_zatca_sa.validators import ksa, official
 
 PASSED, FAILED, SKIPPED, UNAVAILABLE = "passed", "failed", "skipped", "unavailable"
+STALE = "stale"
 
 
 def _stage(name: str, status: str, findings: list[dict[str, str]] | None = None) -> dict[str, Any]:
@@ -40,6 +41,20 @@ def _en16931(data: bytes) -> dict[str, Any]:
         except ImportError:
             return _stage("en16931", UNAVAILABLE)
     return _from_result("en16931", result)
+
+
+def _zatca_schematron(data: bytes) -> dict[str, Any]:
+    """The official KSA stylesheet. An outdated one is reported and never blocks."""
+    stage = _from_result("zatca_schematron", official.run("ksa", data))
+    missing = official.missing_rules()
+    if stage["status"] != UNAVAILABLE and missing:
+        note = (
+            f"The ZATCA Schematron in {official.ENV_VAR} is outdated: it lacks {missing} "
+            "rule IDs of SDK 3.4.9. Its findings are informational."
+        )
+        stage["status"] = STALE
+        stage["findings"].insert(0, _finding("stale-rules", "warning", note))
+    return stage
 
 
 def _ksa(data: bytes) -> dict[str, Any]:
@@ -81,8 +96,7 @@ def validate(xml: str | bytes, previous_hash: str | None = None) -> dict[str, An
     data = xml.encode() if isinstance(xml, str) else xml
     parse(data)  # fail early on unsafe or malformed XML
     stages = [_schema(data), _en16931(data), _ksa(data)]
-    official_ksa = _from_result("zatca_schematron", official.run("ksa", data))
-    stages.append(official_ksa)
+    stages.append(_zatca_schematron(data))
     try:
         stages.append(_integrity(data, previous_hash))
     except ValueError as exc:
@@ -100,6 +114,8 @@ def validate(xml: str | bytes, previous_hash: str | None = None) -> dict[str, An
         summary = f"No failure found, but these checks did not run: {missing or 'none'}."
     else:
         summary = "Validation failed."
+    if status["zatca_schematron"] == STALE:
+        summary += " The ZATCA Schematron is outdated and was not counted."
     return {
         "valid": valid,
         "compliant_with_implemented_ksa_rules": compliant,
