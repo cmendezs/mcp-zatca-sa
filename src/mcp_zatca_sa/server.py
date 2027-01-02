@@ -29,7 +29,8 @@ mcp = EInvoicingMCPServer(
     instructions=(
         "Saudi Arabia (ZATCA FATOORA) e-invoicing: build, validate, hash, stamp and QR "
         "encode invoices offline. It does not submit anything to ZATCA. VAT rates are "
-        "caller input. Call sa__get_scope before relying on a result."
+        "caller input. A result is valid only when the ZATCA SDK checks ran; otherwise "
+        "its status is not_verified. Call sa__get_scope before relying on a result."
     ),
 )
 mcp.register_plugin(_register_sa_tools, "sa")

@@ -25,6 +25,7 @@ def sa__get_scope() -> ZatcaScopeInfo:
             "Onboarding (CSR, CSID), clearance and reporting calls: not supported",
             "PDF/A-3 with embedded XML: not supported",
             "Field length rules and some code list rules: run with the ZATCA SDK files",
+            "A valid result: needs the ZATCA SDK files, otherwise the status is not_verified",
             "Certificate validation against the ZATCA certificate authority: not done",
         ],
         implemented_ksa_rules=len(RULES),

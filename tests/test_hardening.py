@@ -179,7 +179,10 @@ def test_prepaid_mismatch_is_reported() -> None:
         "tax_amount": "6.00",
         "tax_rate": "15",
     }
-    assert "BR-KSA-80" in _rules(_build(prepayments=[advance], prepaid_amount="10.00"))
+    xml = _build(prepayments=[advance]).replace(
+        '<cbc:PrepaidAmount currencyID="SAR">46.00', '<cbc:PrepaidAmount currencyID="SAR">10.00'
+    )
+    assert "BR-KSA-80" in _rules(xml)
 
 
 @pytest.mark.parametrize(("length", "reported"), [(1000, False), (1001, True)])
@@ -227,7 +230,8 @@ def test_outdated_schematron_never_blocks(
     report = pipeline.validate(_build())
     stage = next(s for s in report["stages"] if s["stage"] == "zatca_schematron")
     assert stage["status"] == status
-    assert report["valid"] is valid
+    assert (report["status"] != "invalid") is valid
+    assert not report["valid"]  # the other SDK files are absent
     assert any(f["rule_id"] == "BR-TEST" for f in stage["findings"])
     assert not report["compliant_with_implemented_ksa_rules"]
 

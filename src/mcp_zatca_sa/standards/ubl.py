@@ -377,7 +377,8 @@ class ZatcaUBLSerializer(EN16931UBLSerializer):
         zero = Decimal("0")
         element = _add(root, "cac:InvoiceLine")
         _add(element, "cbc:ID", line_id)
-        _add(element, "cbc:InvoicedQuantity", "0", unitCode="PCE")
+        # Not "0": the ZATCA rule BR-22 takes that text for a missing quantity.
+        _add(element, "cbc:InvoicedQuantity", "0.00", unitCode="PCE")
         _money(element, "cbc:LineExtensionAmount", zero, currency)
         reference = _add(element, "cac:DocumentReference")
         _add(reference, "cbc:ID", advance.invoice_id)

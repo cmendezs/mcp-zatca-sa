@@ -10,7 +10,7 @@ Build the unsigned UBL 2.1 XML of a tax or simplified invoice, credit or debit n
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `invoice` | object | yes |  | Fields of ZatcaInvoice. Required: invoice_number, invoice_date, issue_time, transaction_code (0100000 standard, 0200000 simplified), invoice_counter_value, previous_invoice_hash, seller, line_items. invoice_type_code is 388 (invoice), 381 (credit) or 383 (debit). VAT rates are caller input, per line (tax_rate) and per document allowance or charge. Exemption codes go in ``exemptions``, for example {"Z": {"code": "VATEX-SA-32", "reason": "Export of goods"}}. Totals left out are computed. document_uuid is generated when absent. For the first document of a chain, previous_invoice_hash is the value returned by sa__get_scope as initial_previous_invoice_hash. Never reuse an invoice_counter_value. A rejected document keeps its counter value, and the next document chains to its hash. Unknown field names are refused, as are amounts and VAT rates with more than two decimals (unit prices and quantities may have more). A line charge goes in line_allowances with is_charge true. Every accepted field is written to the XML, or refused by name: payment_means.creditor_id, for one, has no place in a ZATCA invoice. |
+| `invoice` | object | yes |  | Fields of ZatcaInvoice. Required: invoice_number, invoice_date, issue_time, transaction_code (0100000 standard, 0200000 simplified), invoice_counter_value, previous_invoice_hash, seller, line_items. invoice_type_code is 388 (invoice), 381 (credit) or 383 (debit). VAT rates are caller input, per line (tax_rate) and per document allowance or charge. Exemption codes go in ``exemptions``, for example {"Z": {"code": "VATEX-SA-32", "reason": "Export of goods"}}. Totals left out are computed. Totals that are given must add up (EN 16931 rules BR-CO-10 to BR-CO-17), or the invoice is refused. document_uuid is generated when absent. For the first document of a chain, previous_invoice_hash is the value returned by sa__get_scope as initial_previous_invoice_hash. Never reuse an invoice_counter_value. A rejected document keeps its counter value, and the next document chains to its hash. Unknown field names are refused, as are amounts and VAT rates with more than two decimals (unit prices and quantities may have more). A line charge goes in line_allowances with is_charge true. Every accepted field is written to the XML, or refused by name: payment_means.creditor_id, for one, has no place in a ZATCA invoice. |
 
 ## `sa__compute_invoice_hash`
 
@@ -71,8 +71,10 @@ simplified invoices.
 
 Validate a ZATCA invoice XML, stage by stage.
 
-The schema and official Schematron stages need a local copy of the ZATCA SDK
-(environment variable ZATCA_SDK_PATH) and are reported as unavailable without it.
+The stages xsd, en16931 and zatca_schematron need a local copy of the ZATCA SDK
+(environment variable ZATCA_SDK_PATH) and are reported as unavailable without
+it. en16931_rules, ksa_rules and integrity always run, and cover a part of the
+ZATCA rules only.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

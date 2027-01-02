@@ -189,7 +189,8 @@ def stamp(
 def verify(xml: str | bytes) -> list[str]:
     """Check the stamp of a signed invoice against itself.
 
-    Returns a list of problems, empty when hashes, signature and QR agree. The
+    Returns a list of problems, empty when hashes, signature and QR agree,
+    including the seller, time and totals of QR tags 1 to 5. The
     certificate is not validated against the ZATCA certificate authority.
     """
     data = xml.encode() if isinstance(xml, str) else xml
@@ -245,4 +246,4 @@ def verify(xml: str | bytes) -> list[str]:
     for tag, value in checks.items():
         if values.get(tag) != value:
             problems.append(f"QR tag {tag} does not match the stamp.")
-    return problems
+    return problems + qr.mismatches(data, values)

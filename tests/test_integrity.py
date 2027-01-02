@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from conftest import invoice_data
+from lxml import etree
 
 from mcp_zatca_sa.tools import integrity
 from mcp_zatca_sa.tools.invoice import sa__build_invoice, sa__validate_invoice
@@ -95,7 +96,8 @@ def test_missing_sdk_is_reported_not_passed(monkeypatch: pytest.MonkeyPatch) -> 
     status = {stage["stage"]: stage["status"] for stage in report["stages"]}
     assert status["xsd"] == status["zatca_schematron"] == "unavailable"
     assert not report["compliant_with_implemented_ksa_rules"]
-    assert report["valid"]
+    assert report["status"] == "not_verified"
+    assert not report["valid"]
 
 
 def test_simplified_without_stamp_fails_integrity() -> None:
@@ -107,4 +109,5 @@ def test_external_entities_are_not_resolved(tmp_path: Path) -> None:
     secret = tmp_path / "secret.txt"
     secret.write_text("do-not-read")
     xml = f'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a SYSTEM "{secret.as_uri()}">]><x>&a;</x>'
-    assert "do-not-read" not in "".join(parse(xml).itertext())
+    with pytest.raises(etree.XMLSyntaxError, match="DOCTYPE"):
+        parse(xml)

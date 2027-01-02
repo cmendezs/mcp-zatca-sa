@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from decimal import Decimal, InvalidOperation
 
 from mcp_zatca_sa.utils.hashing import invoice_hash
 from mcp_zatca_sa.utils.xml import parse, text
@@ -40,18 +41,47 @@ def decode(payload: str) -> dict[int, bytes]:
 
 
 def invoice_values(xml: str | bytes) -> dict[int, bytes]:
-    """Tags 1 to 6, read from the invoice."""
+    """Tags 1 to 6, read from the invoice.
+
+    Tag 4 is the amount due (BT-115). The Security standard calls it "Invoice
+    total (with VAT)", but the QR check of the ZATCA SDK 3.4.9 and its signed
+    samples use the amount due where the two differ (prepayment, rounding).
+    """
     root = parse(xml)
     seller = "cac:AccountingSupplierParty/cac:Party/"
     values = {
         1: text(root, seller + "cac:PartyLegalEntity/cbc:RegistrationName"),
         2: text(root, seller + "cac:PartyTaxScheme/cbc:CompanyID"),
         3: f"{text(root, 'cbc:IssueDate')}T{text(root, 'cbc:IssueTime')}",
-        4: text(root, "cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount"),
+        4: text(root, "cac:LegalMonetaryTotal/cbc:PayableAmount"),
         5: text(root, "cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount"),
         6: invoice_hash(xml),
     }
     return {tag: value.encode() for tag, value in values.items()}
+
+
+def _same(tag: int, carried: bytes, expected: bytes) -> bool:
+    """Compare one tag: times with or without Z, amounts as numbers."""
+    if tag == 3:
+        return carried.removesuffix(b"Z") == expected.removesuffix(b"Z")
+    if tag in (4, 5):
+        try:
+            return Decimal(carried.decode()) == Decimal(expected.decode())
+        except (InvalidOperation, UnicodeDecodeError):
+            return False
+    return carried == expected
+
+
+def mismatches(xml: str | bytes, values: dict[int, bytes]) -> list[str]:
+    """Problems in tags 1 to 5 of a decoded QR code, compared with the invoice."""
+    expected = invoice_values(xml)
+    problems: list[str] = []
+    for tag in range(1, 6):
+        if tag not in values:
+            problems.append(f"QR tag {tag} is missing.")
+        elif not _same(tag, values[tag], expected[tag]):
+            problems.append(f"QR tag {tag} does not match the invoice.")
+    return problems
 
 
 def embedded(xml: str | bytes) -> str:

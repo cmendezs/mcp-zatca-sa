@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-02
+
+### Breaking
+
+- `valid` is `true` only when the UBL schema and both ZATCA stylesheets ran and passed. The
+  report has a new `status`: `valid`, `invalid` or `not_verified`. Without `ZATCA_SDK_PATH`, or
+  with an outdated ZATCA Schematron, a document without errors is now `not_verified` with
+  `valid: false`.
+- `compliant_with_implemented_ksa_rules` follows `valid`.
+- Errors of ZATCA's EN 16931 stylesheet make a document invalid.
+- `sa__build_invoice` refuses totals given by the caller that do not add up.
+- The stage `en16931` is `unavailable` without the SDK. Core's generic EN 16931 rules, which do
+  not fit the KSA profile and failed every correct invoice, are no longer used.
+- A QR code whose tags 1 to 5 are missing or differ from the invoice makes it invalid.
+
+### Fixed
+
+- A prepayment line is written with the quantity `0.00`. With `0`, every invoice deducting a
+  prepayment broke ZATCA rule `BR-22`.
+- QR tag 4 holds the amount due (BT-115), not the total with VAT, as the QR check of the ZATCA
+  SDK 3.4.9 requires. This changes the QR code of invoices with a prepayment or a rounding
+  amount. QR codes of such invoices made with an earlier version do not pass that check.
+
+### Added
+
+- Stage `en16931_rules`: mandatory field, total and VAT category rules that run without the SDK.
+
+### Changed
+
+- Requires `mcp-einvoicing-core` 1.46.1 or later. It refuses XML with a DOCTYPE declaration.
+
 ## [0.1.2] - 2026-12-31
 
 ### Fixed

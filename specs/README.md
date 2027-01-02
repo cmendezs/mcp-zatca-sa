@@ -44,6 +44,7 @@ against it.
 | Digest encoding | Raw bytes or hex string before Base64 | invoice: raw bytes; signed properties and certificate: hex |
 | Credit note root | XML standard table says credit note message, its text says `Invoice` | `Invoice` |
 | QR tag 9 | CA signature of the certificate, or of the public key | of the certificate |
+| QR tag 4 | Security standard: "Invoice total (with VAT)". SDK QR check and signed samples: the amount due (BT-115) where the two differ | the amount due |
 | QR length | Security standard: 700 characters. SDK rule: 1000 | 1000 |
 
 ## Supplied but not kept

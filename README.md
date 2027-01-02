@@ -59,10 +59,10 @@ All variables are optional. See `.env.example`.
 
 The ZATCA SDK is not shipped with this package. Download it from ZATCA and point
 `ZATCA_SDK_PATH` at the extracted folder. Without it, the stages that need it are reported as
-`unavailable` and the result is not marked compliant.
+`unavailable` and no invoice is reported valid: the best status is `not_verified`.
 
 Use SDK 3.4.9. A ZATCA Schematron that lacks any of its rule IDs is marked `stale`: its findings
-are listed, but they do not make an invoice fail.
+are listed, but they do not make an invoice fail, and the result is `not_verified`.
 
 ## Claude Desktop integration
 
@@ -161,11 +161,13 @@ Your system owns the counter and the chain; this server stores neither.
 
 ### Input checks
 
-`sa__build_invoice` refuses the input, naming the field, when:
+`sa__build_invoice` refuses the input, naming the field or the rule, when:
 
 - a field name is unknown, for example `line_charges` (a line charge goes in `line_allowances`
   with `is_charge` set to `true`);
 - an amount or a VAT rate has more than two decimals. Unit prices and quantities may have more;
+- totals that you give do not add up (`BR-CO-10` to `BR-CO-17`, the category totals and
+  `BR-KSA-80`). Leave them out to have them computed;
 - a value cannot be written to the XML: `payment_means.creditor_id`, a
   `vat_accounting_currency_code` other than `SAR`, a second VAT total that differs from the one
   written, an identifier scheme without its identifier, a preceding invoice date without its
@@ -184,13 +186,28 @@ additional UBL 2.1 elements, which the XML standard allows.
 | Stage | Source | Blocks | Needs the SDK |
 |---|---|---|---|
 | `xsd` | UBL 2.1 schema | yes | yes |
-| `en16931` | EN 16931 Schematron | no, informational because KSA deviates from it | no |
+| `en16931` | ZATCA's EN 16931 Schematron | yes | yes |
+| `en16931_rules` | Mandatory field, total and VAT category rules written in this package | yes | no |
 | `ksa_rules` | KSA business rules written in this package | yes | no |
 | `zatca_schematron` | ZATCA's KSA Schematron | yes | yes |
 | `integrity` | Hash, stamp, QR, previous invoice hash | yes | no |
 
-`ksa_rules` covers part of the KSA rules. The others, mostly field length limits and some code
-lists, run only in `zatca_schematron`.
+A stage that blocks makes the invoice `invalid` on a finding of severity `error`. Warnings are
+listed and do not block.
+
+The report has one `status`:
+
+| `status` | Meaning | `valid` |
+|---|---|---|
+| `valid` | No error, and `xsd`, `en16931` and `zatca_schematron` ran and passed | `true` |
+| `invalid` | A stage failed | `false` |
+| `not_verified` | No error found, but one of those three stages did not run | `false` |
+
+`en16931_rules` and `ksa_rules` cover part of ZATCA's rules. The others, mostly field length
+limits, decimal places and code lists, run only in `en16931` and `zatca_schematron`.
+
+The QR code of an invoice must hold the seller name, VAT number, time, total and VAT of that
+invoice (tags 1 to 5). Tag 4 is the amount due, as ZATCA's SDK checks it.
 
 ## Architecture
 
